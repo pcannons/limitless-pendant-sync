@@ -1,0 +1,1087 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Pendant</title>
+<style>
+:root {
+  --surface: rgba(255,255,255,.055); --stroke: rgba(255,255,255,.09); --text: #fff; --muted: rgba(255,255,255,.56);
+  --faint: rgba(255,255,255,.16); --signal: #D4FF52; --sky: #7CC4FF; --alert: #FF6E5E; --warn: #FFB35C;
+  --mono: ui-monospace, 'SF Mono', Menlo, monospace; --display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { background: #000; }
+body { margin: 0; min-height: 100vh; color: var(--text); font: 17px/1.6 -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif; -webkit-font-smoothing: antialiased;
+  background: #000 radial-gradient(900px 520px at 50% -160px, rgba(212,255,82,.13), transparent 70%) no-repeat; }
+p { margin: 0; }
+button { font: inherit; color: inherit; cursor: pointer; }
+a { color: inherit; }
+.mono { font-family: var(--mono); }
+.glass { background: rgba(28,28,28,.66); border: 1px solid rgba(255,255,255,.13); box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 18px 50px rgba(0,0,0,.55);
+  backdrop-filter: blur(26px) saturate(1.5); -webkit-backdrop-filter: blur(26px) saturate(1.5); }
+
+/* top bar */
+.bar { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 20; display: flex; align-items: center; gap: 4px; padding: 6px; border-radius: 999px; max-width: calc(100vw - 20px); }
+.bar > button, .bar > a { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border-radius: 999px; border: 0; background: none; font-weight: 600; font-size: 14px; white-space: nowrap; text-decoration: none; }
+.bar > * { flex: none; }
+.bar > #dayBtn { flex: 0 1 auto; min-width: 0; }
+.bar > #dayBtn span { overflow: hidden; text-overflow: ellipsis; }
+.bar .short, .bar .x { display: none; }
+.bar > button:hover { background: rgba(255,255,255,.06); }
+.bar .on { background: rgba(255,255,255,.10) !important; }
+[hidden] { display: none !important; }
+.bar .ic { width: 36px; padding: 0; justify-content: center; color: var(--muted); }
+.bar .ic:disabled { opacity: .25; cursor: default; }
+.bar .sep { width: 1px; height: 20px; background: var(--faint); margin: 0 2px; }
+.bar .live { color: var(--muted); font: 500 13px var(--mono); }
+.bar .mac-pill { color: var(--text); font: 600 12px var(--mono); padding: 0 11px; gap: 6px; }
+.bar .mac-pill.call { background: rgba(255,110,94,.16); color: var(--alert); }
+.bar .mac-pill.audio { background: rgba(255,179,92,.16); color: var(--warn); }
+.bar .mac-pill.armed { color: var(--signal); }
+.bar .mac-pill.off { color: var(--muted); }
+.bar > [aria-expanded="true"] { background: rgba(255,255,255,.10); }
+.dot.red { background: var(--alert); box-shadow: 0 0 10px rgba(255,110,94,.85); animation: pulse 1s ease-in-out infinite alternate; }
+.dot.amber { background: var(--warn); box-shadow: 0 0 10px rgba(255,179,92,.8); animation: pulse 1s ease-in-out infinite alternate; }
+.bar input { width: 220px; height: 36px; border: 0; background: rgba(255,255,255,.08); border-radius: 999px; padding: 0 14px; color: var(--text); font: 14px inherit; font-family: inherit; outline: none; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--signal); box-shadow: 0 0 10px rgba(212,255,82,.8); }
+.dot.off { background: var(--alert); box-shadow: none; }
+.dot.idle { background: none; box-shadow: inset 0 0 0 1.5px var(--muted); }
+.count { font: 700 11px/18px var(--mono); color: #000; background: var(--signal); border-radius: 999px; padding: 0 6px; }
+.status { position: fixed; z-index: 21; width: min(320px, calc(100vw - 24px)); border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 6px; animation: rise .18s ease both; }
+.status .r { display: flex; justify-content: space-between; gap: 16px; font-size: 14px; }
+.status .r span:first-child { flex: none; }
+.status .meter { height: 4px; border-radius: 2px; background: rgba(255,255,255,.1); margin: 4px 0 6px; overflow: hidden; }
+.status .meter i { display: block; height: 100%; background: var(--signal); box-shadow: 0 0 8px rgba(212,255,82,.5); }
+.status .r span:last-child { min-width: 0; overflow-wrap: anywhere; color: var(--muted); font-family: var(--mono); font-size: 13px; text-align: right; }
+.status .r span.on { color: var(--signal); }
+.status .r span.rec-call { color: var(--alert); }
+.status .r span.rec-audio { color: var(--warn); }
+.status .div { height: 1px; background: var(--stroke); margin: 4px 0; }
+.status .err { color: var(--alert); font-size: 13px; overflow-wrap: anywhere; }
+.status .hint { color: var(--muted); font-size: 13px; line-height: 1.4; }
+.status .cap { margin-top: 8px; }
+body.in-app-window .bar { top: 28px; }
+body.in-app-window main { padding-top: 96px; }
+
+/* day */
+main { padding: 84px 32px 140px; }
+.col { max-width: 760px; margin: 0 auto; }
+.hero { padding: 48px 0 6px; }
+.hero h1 { margin: 0; font: 700 64px/1 var(--display); letter-spacing: -2.4px; }
+.hero .sub { margin-top: 12px; color: var(--muted); font: 500 14px var(--mono); }
+.strip { height: 64px; margin: 34px 0 8px; display: flex; align-items: center; gap: 3px; }
+.strip i { display: block; flex: 1; border-radius: 2px; min-width: 2px; }
+.axis { display: flex; justify-content: space-between; color: var(--muted); font: 500 11px var(--mono); }
+.legend { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 14px; color: var(--muted); font-size: 13px; }
+.legend span { display: flex; align-items: center; gap: 7px; }
+.legend b { width: 8px; height: 8px; border-radius: 50%; }
+.nudge { display: block; text-align: left; margin: 36px 0 4px; color: var(--signal); font-weight: 600; font-size: 15px; background: none; border: 0; padding: 0; }
+.nudge span { color: var(--muted); font-weight: 400; white-space: nowrap; }
+.rec { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 0 22px; padding-top: 34px; }
+.when { font: 600 13px/26px var(--mono); color: var(--muted); text-align: right; }
+.when small { display: block; font-weight: 400; font-size: 11px; line-height: 14px; opacity: .75; }
+.when button { display: block; margin: 6px 0 0 auto; background: none; border: 0; padding: 0; color: var(--muted); font: 500 11px var(--mono); text-decoration: underline; text-underline-offset: 3px; opacity: 0; transition: opacity .15s; }
+.when .listen, .rec:hover .when button, .when button:focus-visible { opacity: 1; }
+.body { position: relative; border-left: 1px solid var(--stroke); padding-left: 22px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.body::before { content: ""; position: absolute; left: -4px; top: 9px; width: 7px; height: 7px; border-radius: 50%; background: #2a2a2a; border: 1px solid rgba(255,255,255,.25); }
+.turn { position: relative; display: flex; flex-direction: column; gap: 2px; }
+.from { font: 500 12px/20px var(--mono); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.from a { text-decoration: underline; text-decoration-color: var(--faint); text-underline-offset: 3px; }
+.from a:hover { color: var(--text); }
+.who { align-self: flex-start; font: 600 13px/20px inherit; font-family: inherit; letter-spacing: .01em; background: none; border: 0; padding: 0 9px; margin-left: -9px; border-radius: 999px; transition: background .15s; }
+.who:hover, .who.open { background: rgba(255,255,255,.08); }
+.who:disabled { background: none; cursor: default; }
+.who.guess { text-decoration: underline dashed; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.say { font-size: 18px; line-height: 1.55; letter-spacing: -.1px; text-wrap: pretty; overflow-wrap: anywhere; }
+.say.dim { color: rgba(255,255,255,.72); }
+.say + .say { margin-top: 6px; }
+.tv { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 15px; }
+.tv .glyph { font: 700 10px/18px var(--mono); letter-spacing: .08em; border: 1px solid var(--faint); border-radius: 5px; padding: 0 6px; }
+.tvrun { display: flex; align-items: center; gap: 10px; margin: 26px 0 0 106px; background: none; border: 0; padding: 4px 0; color: var(--muted); font: 500 13px var(--mono); }
+.tvrun:hover, .tvchip:hover { color: var(--text); }
+.tvrun .glyph, .tvchip .glyph { font: 700 10px/18px var(--mono); letter-spacing: .08em; border: 1px solid var(--faint); border-radius: 5px; padding: 0 6px; }
+.tvchip { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; background: none; border: 0; padding: 0; color: var(--muted); font: 500 12px var(--mono); }
+#tvToggle { display: flex; align-items: center; gap: 7px; background: none; border: 0; padding: 0; color: var(--muted); font: inherit; }
+#tvToggle:hover { color: var(--text); }
+.tv button { margin-left: auto; background: none; border: 0; color: var(--muted); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+mark { background: rgba(212,255,82,.22); color: inherit; border-radius: 3px; padding: 0 2px; }
+.empty { color: var(--muted); text-align: center; padding: 80px 0; }
+
+/* menu */
+.menu { position: fixed; z-index: 15; width: 320px; background: rgba(24,24,24,.92) !important; max-width: calc(100vw - 40px); border-radius: 22px; padding: 8px; animation: rise .16s ease both; }
+.menu .hd { display: flex; align-items: center; gap: 10px; padding: 6px 8px 10px; border-bottom: 1px solid var(--stroke); margin-bottom: 6px; }
+.menu .hd p { font-size: 13px; color: var(--muted); line-height: 1.35; }
+.mi { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 42px; padding: 0 12px; border-radius: 12px; border: 0; background: none; font-weight: 500; font-size: 15px; text-align: left; }
+.mi:hover, .mi:focus-visible { background: rgba(255,255,255,.08); outline: none; }
+.mi .sw { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.mi .k { margin-left: auto; color: var(--muted); font: 500 12px var(--mono); }
+.mi.cur::after { content: ""; margin-left: 8px; width: 12px; height: 7px; border-left: 2px solid var(--signal); border-bottom: 2px solid var(--signal); transform: rotate(-45deg) translateY(-2px); }
+.mi.sub { color: var(--muted); }
+.menu .div { height: 1px; background: var(--stroke); margin: 6px 4px; }
+.menu .lab { padding: 6px 12px 2px; font: 600 11px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.menu input { width: 100%; height: 40px; margin: 2px 0; border-radius: 12px; border: 1px solid var(--faint); background: rgba(0,0,0,.3); color: var(--text); padding: 0 12px; font: 15px inherit; font-family: inherit; outline: none; }
+.play { width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid rgba(212,255,82,.55); background: rgba(212,255,82,.14); color: var(--signal); display: grid; place-items: center; padding: 0; flex: none; box-shadow: 0 0 18px rgba(212,255,82,.18); }
+.play svg { width: 14px; height: 14px; }
+.play.xl { width: 96px; height: 96px; border-width: 2px; }
+.play.xl svg { width: 30px; height: 30px; }
+
+/* toast */
+.toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 30; border-radius: 999px; padding: 7px 7px 7px 20px; display: flex; gap: 14px; align-items: center; font-size: 14px; white-space: nowrap; max-width: calc(100vw - 20px); animation: rise .2s ease both; }
+.toast.plain { padding-right: 20px; }
+body:has(.dock) .toast, body:has(.np) .toast { bottom: 88px; }
+.say[data-s] { cursor: pointer; border-radius: 8px; transition: background .2s, box-shadow .2s, color .2s; }
+.say[data-s]:hover { background: rgba(255,255,255,.035); box-shadow: 0 0 0 6px rgba(255,255,255,.035); }
+.say.now, .say.now:hover { color: #fff; background: rgba(255,255,255,.08); box-shadow: 0 0 0 6px rgba(255,255,255,.08); }
+.np { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 25; border-radius: 999px; padding: 6px 8px 6px 6px; display: flex; align-items: center; gap: 12px; animation: rise .2s ease both; }
+.np #npTime { font: 600 13px var(--mono); color: var(--text); min-width: 74px; }
+.np-x { width: 30px; height: 30px; border-radius: 50%; border: 0; background: none; color: var(--muted); font-size: 13px; }
+.np-x:hover { background: rgba(255,255,255,.08); color: var(--text); }
+.cap { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.06); font-weight: 600; font-size: 15px; }
+.cap:hover { background: rgba(255,255,255,.10); }
+.cap.pri { background: var(--signal); border-color: var(--signal); color: #000; }
+.cap.sm { min-height: 34px; padding: 0 14px; font-size: 14px; }
+.cap kbd { font: 600 11px var(--mono); color: var(--muted); }
+.cap.pri kbd { color: rgba(0,0,0,.55); }
+.cap:disabled { opacity: .4; cursor: default; }
+
+/* tidy */
+.center { text-align: center; }
+.big { font: 700 44px/1.08 var(--display); letter-spacing: -1.4px; margin: 0; text-wrap: balance; }
+.lede { color: var(--muted); font-size: 16px; max-width: 520px; margin: 14px auto 0; }
+.steps { display: flex; justify-content: center; gap: 8px; margin-top: 40px; }
+.steps i { width: 28px; height: 4px; border-radius: 2px; background: var(--faint); }
+.steps i.on { background: var(--signal); box-shadow: 0 0 10px rgba(212,255,82,.6); }
+.picks { margin: 36px auto 0; max-width: 680px; text-align: left; }
+.pick { display: flex; align-items: center; gap: 16px; padding: 14px 4px; border-top: 1px solid var(--stroke); }
+.pick:last-child { border-bottom: 1px solid var(--stroke); }
+.pick q { flex: 1; font-size: 17px; quotes: "\201C" "\201D"; }
+.pick .t { color: var(--muted); font: 500 12px var(--mono); white-space: nowrap; }
+.tick { width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid var(--faint); background: none; flex: none; display: grid; place-items: center; padding: 0; }
+.tick[aria-checked="true"] { background: var(--signal); border-color: var(--signal); }
+.tick[aria-checked="true"]::after { content: ""; width: 10px; height: 6px; border-left: 2px solid #000; border-bottom: 2px solid #000; transform: rotate(-45deg) translateY(-1px); }
+.row { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 30px; }
+.ring { position: relative; width: 300px; height: 300px; margin: 36px auto 0; display: grid; place-items: center; }
+.ring > svg { position: absolute; inset: 0; pointer-events: none; }
+.ring > .play { position: relative; z-index: 1; }
+.quote { font: 600 30px/1.3 var(--display); letter-spacing: -.6px; margin: 26px auto 0; max-width: 640px; text-wrap: balance; }
+.foot { margin-top: 26px; color: var(--muted); font: 500 12px var(--mono); }
+.answers input { height: 44px; width: 170px; border-radius: 999px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.06); color: var(--text); padding: 0 18px; font: 15px inherit; font-family: inherit; outline: none; }
+
+/* waveform */
+.ed-head { padding: 40px 0 0; }
+.ed-head h1 { margin: 0; font: 700 48px/1 var(--display); letter-spacing: -1.6px; }
+.ed-head .back { background: none; border: 0; padding: 0; color: var(--muted); font: 500 13px var(--mono); margin-bottom: 18px; }
+.ed-tools { display: flex; gap: 8px; margin-top: 18px; }
+.ed-scroll { overflow-x: auto; overflow-y: hidden; margin-top: 26px; scrollbar-width: thin; }
+.ed-track { position: relative; cursor: text; user-select: none; -webkit-user-select: none; }
+.ed-track canvas { display: block; }
+.ed-sel { position: absolute; top: 0; height: 200px; border-radius: 12px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.4); pointer-events: none; }
+.ed-play { position: absolute; top: 0; height: 200px; width: 2px; background: #fff; box-shadow: 0 0 8px rgba(255,255,255,.6); pointer-events: none; transform: translateX(-1px); }
+.ed-lane { position: relative; height: 34px; margin-top: 12px; }
+.ed-lane button { position: absolute; top: 2px; height: 26px; border-radius: 999px; font: 600 12px/24px inherit; font-family: inherit; padding: 0 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border: 1px solid transparent; background: transparent; }
+.ed-ticks { position: relative; height: 18px; color: var(--muted); font: 500 11px var(--mono); }
+.ed-ticks span { position: absolute; top: 0; }
+.ed-lines { margin-top: 36px; display: flex; flex-direction: column; gap: 4px; }
+.ed-lines button { display: grid; grid-template-columns: 64px 110px minmax(0,1fr); gap: 10px; align-items: baseline; text-align: left; background: none; border: 0; border-radius: 12px; padding: 8px 10px; }
+.ed-lines button:hover { background: rgba(255,255,255,.05); }
+.ed-lines button.now { background: rgba(212,255,82,.08); }
+.ed-lines .ts { font: 500 12px var(--mono); color: var(--muted); }
+.ed-lines .nm { font-weight: 600; font-size: 13px; }
+.dock { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 25; border-radius: 999px; padding: 7px; display: flex; align-items: center; gap: 6px; white-space: nowrap; max-width: calc(100vw - 20px); overflow-x: auto; }
+.dock .rng { padding: 0 12px 0 14px; font: 600 13px var(--mono); color: var(--signal); }
+.dock .hint { padding: 0 14px; color: var(--muted); font-size: 13px; }
+.dock input { height: 34px; width: 150px; border-radius: 999px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.06); color: var(--text); padding: 0 14px; font: 14px inherit; font-family: inherit; outline: none; }
+.busy { animation: pulse 1s ease-in-out infinite alternate; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+@keyframes pulse { to { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+@media (max-width: 700px) {
+  .tvrun { margin-left: 0; }
+  main { padding: 76px 18px 140px; }
+  .hero h1 { font-size: 46px; letter-spacing: -1.6px; }
+  .rec { grid-template-columns: 1fr; }
+  .when { text-align: left; display: flex; gap: 10px; align-items: baseline; margin-bottom: 6px; }
+  .when small { display: inline; }
+  .when button { opacity: 1; margin: 0 0 0 auto; }
+  .body { border-left: 0; padding-left: 0; }
+  .body::before { display: none; }
+  .big { font-size: 34px; }
+  .quote { font-size: 24px; }
+  .ring { width: 240px; height: 240px; }
+  .bar { gap: 0; padding: 5px; top: 10px; }
+  .bar .sep { display: none; }
+  .bar > button, .bar > a { padding: 0 9px; font-size: 13px; }
+  .bar .ic { width: 30px; }
+  .bar .live { padding: 0 8px 0 6px; }
+  .bar input { width: 150px; }
+  main { padding-top: 64px; }
+  .strip { gap: 2px; }
+  .strip i { min-width: 1px; }
+  .ed-lines button { grid-template-columns: 52px 1fr; }
+  .ed-lines button .tx { grid-column: 1 / -1; }
+}
+@media (max-width: 860px) {
+  .bar.searching { width: min(calc(100vw - 20px), 560px); }
+  .bar.searching > :not(#q, #searchBtn) { display: none; }
+  .bar.searching input { order: -1; flex: 1; width: auto; min-width: 0; }
+  .bar.searching .mag { display: none; }
+  .bar.searching .x { display: block; }
+}
+@media (max-width: 560px) {
+  .bar .full, .bar .left { display: none; }
+  .bar .short { display: block; }
+  .bar .mac-pill { padding: 0 8px; }
+}
+</style>
+</head>
+<body>
+<nav class="bar glass" aria-label="Pendant">
+  <button class="ic" id="prev" aria-label="Previous day"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7.5 2 3.5 6l4 4"/></svg></button>
+  <button id="dayBtn" class="on">Today</button>
+  <button class="ic" id="next" aria-label="Next day"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m4.5 2 4 4-4 4"/></svg></button>
+  <span class="sep"></span>
+  <button id="tidyBtn">Tidy up <span id="tidyCount"></span></button>
+  <button class="ic" id="searchBtn" aria-label="Search all transcripts"><svg class="mag" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="m11 11 3.5 3.5"/></svg><svg class="x" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m2 2 8 8M10 2l-8 8"/></svg></button>
+  <input id="q" type="search" placeholder="Search all transcripts" aria-label="Search all transcripts" hidden>
+  <span class="sep"></span>
+  <button class="live" id="liveBtn" aria-label="Pendant status" aria-expanded="false"><span class="dot" id="dot"></span><span id="batt">––</span></button>
+  <button class="mac-pill" id="macPill" aria-label="Mac audio recording" aria-expanded="false" hidden></button>
+  <button class="ic" id="bigBtn" aria-label="Open in a window" title="Open in a window" hidden><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M8.5 2H12v3.5M12 2 7.5 6.5M5.5 12H2V8.5M2 12l4.5-4.5"/></svg></button>
+</nav>
+<main id="main"><div class="empty">Loading…</div></main>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const PLAY = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 1.8v10.4l8.6-5.2z" fill="currentColor"/></svg>';
+const PAUSE = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5h3v11H3zM8 1.5h3v11H8z" fill="currentColor"/></svg>';
+const ME = '#D4FF52', SKY = '#7CC4FF', TV = 'rgba(255,255,255,.34)', OFF = 'rgba(255,255,255,.08)';
+const PALETTE = ['#FFB35C', '#D79BFF', '#5EEAD4', '#FF8FA3'];
+const isVoice = n => /^Voice \d+$/.test(n);
+const api = async (path, body) => {
+  const r = await fetch(path, body ? {method: 'POST', body: JSON.stringify(body)} : undefined);
+  const out = await r.json();
+  if (!r.ok) throw new Error(out.error || 'Something went wrong');
+  return out;
+};
+const clipUrl = (audio, a, b) => `/api/clip?audio=${encodeURIComponent(audio)}&start=${a}&end=${b}`;
+const fmtDur = s => s >= 60 ? `${Math.round(s / 60)} min` : `${s} s`;
+const fmtT = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
+const clock = hm => { const [h, m] = hm.split(':').map(Number); return `${(h % 12) || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`; };
+const dateOf = d => new Date(d + 'T12:00');
+const clockFromAudio = (audio, offset = 0) => {
+  const m = audio.match(/(\d{4}-\d\d-\d\d)\/(\d\d)(\d\d)(\d\d)/);
+  if (!m) return '';
+  const t = new Date(+new Date(`${m[1]}T${m[2]}:${m[3]}:${m[4]}`) + offset * 1000);
+  return `${t.toLocaleDateString(undefined, {weekday: 'short'})} ${t.toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}).toLowerCase()}`;
+};
+
+let days = [], day = null, cast = [], me = null, view = 'day', status = {}, tidyState = null;
+const appBridge = window.webkit?.messageHandlers?.pendant || null;
+const inPopover = () => Boolean(appBridge) && innerWidth <= 520;
+if (appBridge) {
+  const syncWindowChrome = () => {
+    document.body.classList.toggle('in-app-window', !inPopover());
+    $('#bigBtn').hidden = !inPopover();
+  };
+  syncWindowChrome();
+  addEventListener('resize', syncWindowChrome);
+  $('#bigBtn').onclick = () => appBridge.postMessage({window: true});
+}
+const isMe = name => Boolean(me && name === me);
+const colorOf = name => name === 'Background' ? TV : isVoice(name) || !name ? 'rgba(255,255,255,.56)'
+  : isMe(name) || (!me && name === cast[0]) ? ME : name === cast[1] ? SKY : PALETTE[Math.max(0, cast.indexOf(name) - 2) % PALETTE.length];
+const shown = name => isVoice(name) ? 'Someone' : name === 'Background' ? 'TV or room' : name;
+
+/* audio */
+let player;
+// Tells the Mac while a recording plays here, so Mac audio recording leaves the journal's own playback out.
+let playbackNoted = 0, appPlaybackNoted = 0;
+const activePlayers = new Set();
+function notingPlayback(el) {
+  const tellApp = playing => {
+    if (!appBridge) return;
+    if (playing) appPlaybackNoted = Date.now();
+    appBridge.postMessage({playback: playing});
+  };
+  const stopped = () => {
+    activePlayers.delete(el);
+    if (!activePlayers.size) tellApp(false);
+  };
+  el.addEventListener('play', () => { activePlayers.add(el); tellApp(true); });
+  el.addEventListener('pause', stopped);
+  el.addEventListener('ended', stopped);
+  el.addEventListener('timeupdate', () => {
+    if (el.paused) return;
+    const now = Date.now();
+    if (appBridge && now - appPlaybackNoted >= 2000) tellApp(true);
+    if (now - playbackNoted >= 5000) {
+      playbackNoted = now;
+      api('/api/playback', {}).catch(() => {});
+    }
+  });
+  return el;
+}
+function playOn(btn, src, onTime) {
+  stopFollow();
+  if (player && player.btn === btn && !player.paused) { player.pause(); return; }
+  player?.pause();
+  player = notingPlayback(new Audio(src)); player.btn = btn; player.ontimeupdate = onTime;
+  player.play().catch(() => {});
+  btn.innerHTML = PAUSE;
+  player.onpause = player.onended = () => { btn.innerHTML = PLAY; onTime?.call(player, true); };
+}
+function stopAudio() { player?.pause(); player = null; stopFollow(); }
+
+let follow = null;
+function stopFollow() {
+  if (!follow) return;
+  follow.el.pause(); follow = null;
+  document.querySelectorAll('.say.now').forEach(x => x.classList.remove('now'));
+  $('#np')?.remove();
+}
+function followFrom(rec, t) {
+  player?.pause(); player = null;
+  follow?.el.pause();
+  const audio = rec.dataset.rec, base = Math.max(0, t - 0.3);
+  const el = notingPlayback(new Audio(clipUrl(audio, t, t + 1800)));
+  follow = {audio, base, el, line: null};
+  const f = follow;
+  el.ontimeupdate = () => f === follow && markNow();
+  el.onplay = el.onpause = () => f === follow && nowBar();
+  el.onended = () => {
+    if (f !== follow) return;
+    let next = document.querySelector(`.rec[data-rec="${CSS.escape(audio)}"]`)?.nextElementSibling;
+    while (next && !next.querySelector('.say[data-s]')) next = next.nextElementSibling;
+    if (next?.matches('.rec')) followFrom(next, +next.querySelector('.say[data-s]').dataset.s);
+    else stopFollow();
+  };
+  el.play().catch(() => {});
+  nowBar(); markNow();
+}
+function markNow() {
+  const rec = document.querySelector(`.rec[data-rec="${CSS.escape(follow.audio)}"]`);
+  const at = follow.base + follow.el.currentTime;
+  let cur = null;
+  for (const p of rec ? rec.querySelectorAll('.say[data-s]') : []) if (+p.dataset.s <= at + 0.05) cur = p;
+  cur ||= rec?.querySelector('.say[data-s]');
+  document.querySelectorAll('.say.now').forEach(x => x !== cur && x.classList.remove('now'));
+  if (cur && !cur.classList.contains('now')) {
+    cur.classList.add('now');
+    const r = cur.getBoundingClientRect();
+    if (r.top < 70 || r.bottom > innerHeight - 100) cur.scrollIntoView({block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+  }
+  const t = $('#npTime');
+  if (t) t.textContent = clockFromAudio(follow.audio, at);
+}
+function nowBar() {
+  let bar = $('#np');
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'np'; bar.className = 'np glass';
+    bar.innerHTML = `<button class="play" id="npPlay" aria-label="Pause"></button><span id="npTime"></span><button class="np-x" id="npStop" aria-label="Stop">✕</button>`;
+    document.body.append(bar);
+    $('#npPlay').onclick = () => follow && (follow.el.paused ? follow.el.play() : follow.el.pause());
+    $('#npStop').onclick = stopFollow;
+  }
+  const paused = follow?.el.paused;
+  $('#npPlay').innerHTML = paused ? PLAY : PAUSE;
+  $('#npPlay').setAttribute('aria-label', paused ? 'Play' : 'Pause');
+}
+function timeAtClick(p, ev) {
+  const caret = document.caretRangeFromPoint?.(ev.clientX, ev.clientY);
+  const s = +p.dataset.s, e = +p.dataset.e, len = p.textContent.length;
+  if (!caret || !p.contains(caret.startContainer) || !len) return s;
+  const r = document.createRange();
+  r.setStart(p, 0); r.setEnd(caret.startContainer, caret.startOffset);
+  const upto = r.toString(), wordStart = upto.search(/\S*$/);
+  return s + (e - s) * Math.max(0, wordStart) / len;
+}
+
+/* toast */
+let toastTimer;
+function toast(msg, undoable) {
+  document.querySelector('.toast')?.remove(); clearTimeout(toastTimer);
+  const t = document.createElement('div');
+  t.className = `toast glass ${undoable ? '' : 'plain'}`; t.setAttribute('role', 'status');
+  t.innerHTML = `<span>${esc(msg)}</span>${undoable ? '<button class="cap sm pri">Undo</button>' : ''}`;
+  document.body.append(t);
+  if (undoable) t.querySelector('button').onclick = async () => {
+    t.remove();
+    try { await api('/api/undo', {}); toast('Undone'); refresh(); } catch (e) { toast(e.message); }
+  };
+  toastTimer = setTimeout(() => t.remove(), undoable ? 7000 : 3000);
+}
+const followed = n => n > 0 ? ` · ${n} more recording${n === 1 ? '' : 's'} followed` : '';
+
+/* status */
+const liveConnected = () => Boolean(status.phone?.connected ?? status.connected);
+const liveBattery = () => status.phone?.battery ?? status.battery;
+const liveError = () => status.last_error || status.phone?.last_error || null;
+const liveMac = () => {
+  const m = status.mac;
+  if (!m || m.running === false) return null;
+  if (m.updated && Date.now() - new Date(m.updated) > 120e3) return null;
+  return m;
+};
+function updateMacPill() {
+  const pill = $('#macPill'), m = liveMac();
+  pill.hidden = !m;
+  if (!m) { if (pill.getAttribute('aria-expanded') === 'true') closeStatusPanel(); return; }
+  const [cls, dot, word, title] = m.call_app ? ['call', 'red', 'Call', `Recording a call in ${m.call_app}, with your microphone`]
+    : m.recording?.length ? ['audio', 'amber', 'Rec', `Recording sound from ${m.recording.join(', ')}`]
+    : m.enabled ? ['armed', '', 'Mac', 'Mac recording is on and waiting for sound']
+    : ['off', 'idle', 'Mac', 'Mac recording is off'];
+  pill.className = 'mac-pill ' + cls;
+  pill.title = title;
+  pill.innerHTML = `<span class="dot ${dot}"></span><span>${word}</span>`;
+}
+async function loadStatus() {
+  try { status = await api('/api/status'); } catch { return; }
+  const ok = liveConnected() && !liveError();
+  $('#dot').className = 'dot' + (ok ? '' : ' off');
+  const left = pagesLeft(), batt = liveBattery();
+  $('#batt').innerHTML = esc(batt != null ? `${batt}%` : '––') + (left ? `<span class="left"> · ${esc(left)} left</span>` : '');
+  updateMacPill();
+}
+const pagesLeft = () => {
+  const ph = status.phone;
+  return ph && ph.connected && ph.pages_on_pendant > 0 && Date.now() - new Date(ph.updated) < 5 * 60e3 ? ph.pages_on_pendant : 0;
+};
+function pendantRows() {
+  const ph = status.phone;
+  if (!ph) return '';
+  const left = ph.pages_on_pendant, done = ph.pages_this_connection || 0;
+  const onPendant = left == null ? 'Not known yet' : left === 0 ? 'All synced' : `${left} pages left`;
+  const pct = left > 0 && done ? ` · ${Math.round(100 * done / (done + left))}%` : '';
+  return `<div class="r"><span>On the Pendant</span><span>${onPendant}${pct}</span></div>
+    ${done ? `<div class="r"><span>Pulled off this time</span><span>${done} pages</span></div>` : ''}
+    ${ph.waiting_on_phone ? `<div class="r"><span>Waiting on the phone</span><span>${ph.waiting_on_phone}</span></div>` : ''}
+    <div class="r"><span>Phone reported</span><span>${ago(ph.updated)}</span></div>
+    ${left > 0 ? `<div class="meter"><i style="width:${Math.round(100 * done / (done + left))}%"></i></div>` : ''}`;
+}
+function macPanel() {
+  const m = liveMac();
+  if (!m) return '';
+  const apps = (m.recording || []).filter(a => a !== m.call_app);
+  const [state, cls] = m.call_app ? ['On a call', 'rec-call'] : apps.length ? ['Recording', 'rec-audio'] : m.enabled ? ['On, waiting', 'on'] : ['Off', ''];
+  const hint = m.call_app || apps.length || m.error ? ''
+    : m.enabled ? 'Starts by itself when an app plays sound or uses the microphone.'
+    : 'Records calls and the sound of apps on this Mac. Nothing is recorded while it is off.';
+  return `<div class="r"><span>Mac recording</span><span class="${cls}">${state}</span></div>
+    ${m.call_app ? `<div class="r"><span>Call in</span><span>${esc(m.call_app)}</span></div><div class="r"><span>Microphone</span><span>Included</span></div>` : ''}
+    ${apps.length ? `<div class="r"><span>${m.call_app ? 'Also from' : 'From'}</span><span>${esc(apps.join(', '))}</span></div>` : ''}
+    ${hint ? `<p class="hint">${hint}</p>` : ''}
+    ${m.error ? `<p class="err">${esc(m.error)}</p>` : ''}
+    ${appBridge ? `<button class="cap ${m.enabled ? '' : 'pri'}" id="toggleMac">${m.enabled ? 'Turn off Mac recording' : 'Turn on Mac recording'}</button>`
+      : '<p class="hint">To switch it, right-click the Pendant icon in the menu bar.</p>'}`;
+}
+const ago = iso => { if (!iso) return 'never'; const s = (Date.now() - new Date(iso)) / 1000;
+  return s < 60 ? 'just now' : s < 3600 ? `${Math.floor(s / 60)} min ago` : s < 86400 ? `${(s / 3600).toFixed(1)} h ago` : `${Math.floor(s / 86400)} d ago`; };
+function pendantPanel() {
+  const ok = liveConnected() && !liveError(), batt = liveBattery(), err = liveError();
+  return `<div class="r"><span>Pendant</span><span class="${ok ? 'on' : ''}">${ok ? 'In reach' : 'Not reachable'}${batt != null ? `, ${batt}%` : ''}</span></div>
+    ${pendantRows()}
+    <div class="r"><span>Last sent</span><span>${ago(status.last_success)}</span></div>
+    <div class="r"><span>Last try</span><span>${ago(status.last_attempt)}</span></div>
+    ${err ? `<p class="err">${esc(err)}</p>` : ''}
+    <button class="cap pri" id="sync" ${status.syncing ? 'disabled' : ''}>${status.syncing ? 'Syncing…' : 'Sync now'}</button>`;
+}
+function closeStatusPanel() {
+  $('.status')?.remove();
+  document.querySelectorAll('.bar > [aria-expanded="true"]').forEach(b => b.setAttribute('aria-expanded', 'false'));
+}
+function toggleStatusPanel(e) {
+  e.stopPropagation();
+  const pill = e.currentTarget, wasOpen = pill.getAttribute('aria-expanded') === 'true';
+  closeStatusPanel();
+  if (wasOpen) return;
+  const p = document.createElement('div');
+  p.className = 'status glass';
+  p.innerHTML = pill.id === 'macPill' ? macPanel() : pendantPanel();
+  document.body.append(p);
+  pill.setAttribute('aria-expanded', 'true');
+  const at = pill.getBoundingClientRect(), bar = $('.bar').getBoundingClientRect();
+  p.style.top = `${bar.bottom + 10}px`;
+  p.style.left = `${Math.max(12, Math.min(at.left + at.width / 2 - p.offsetWidth / 2, innerWidth - p.offsetWidth - 12))}px`;
+  $('#sync') && ($('#sync').onclick = async () => { await api('/api/sync', {}); $('#sync').disabled = true; $('#sync').textContent = 'Syncing…'; loadStatus(); });
+  $('#toggleMac') && ($('#toggleMac').onclick = () => {
+    appBridge.postMessage({toggleMac: true});
+    closeStatusPanel();
+    setTimeout(loadStatus, 300);
+  });
+}
+$('#liveBtn').onclick = toggleStatusPanel;
+$('#macPill').onclick = toggleStatusPanel;
+document.addEventListener('click', e => { if (!e.target.closest('.status, #liveBtn, #macPill')) closeStatusPanel(); });
+
+/* navigation */
+function setNav(which) {
+  view = which;
+  $('#dayBtn').classList.toggle('on', which === 'day' || which === 'wave');
+  $('#tidyBtn').classList.toggle('on', which === 'tidy');
+  const i = days.indexOf(day);
+  $('#prev').disabled = which !== 'day' || i < 0 || i >= days.length - 1;
+  $('#next').disabled = which !== 'day' || i <= 0;
+  const date = day && dateOf(day), monthDay = {month: 'short', day: 'numeric'};
+  $('#dayBtn').innerHTML = date
+    ? `<span class="full">${esc(date.toLocaleDateString(undefined, {weekday: 'short', ...monthDay}))}</span><span class="short">${esc(date.toLocaleDateString(undefined, monthDay))}</span>`
+    : 'Today';
+}
+$('#prev').onclick = () => showDay(days[days.indexOf(day) + 1]);
+$('#next').onclick = () => showDay(days[days.indexOf(day) - 1]);
+$('#dayBtn').onclick = () => showDay(day);
+$('#tidyBtn').onclick = () => showTidy();
+function setSearching(open) {
+  const q = $('#q');
+  q.hidden = !open;
+  $('.bar').classList.toggle('searching', open);
+  $('#searchBtn').setAttribute('aria-label', open ? 'Close search' : 'Search all transcripts');
+  if (open) return q.focus();
+  q.value = '';
+  if (view === 'search') showDay(day);
+}
+$('#searchBtn').onclick = () => setSearching($('#q').hidden);
+$('#q').onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); setSearching(false); } };
+
+async function loadMeta() {
+  const [ds, v, t] = await Promise.all([api('/api/days'), api('/api/voices'), api('/api/tidy')]);
+  days = ds.map(d => d.day); cast = v.cast; me = v.me || null; tidyState = t;
+  const n = (t.learn.length ? 1 : 0) + t.questions.length;
+  $('#tidyCount').innerHTML = n ? `<span class="count">${n}</span>` : '';
+  if (!day && days.length) day = days[0];
+}
+async function refresh() {
+  await loadMeta();
+  if (view === 'tidy') showTidy(); else if (view === 'wave' && ed) showEditor(ed.audio); else if (view === 'search') runSearch(); else showDay(day, true);
+}
+
+/* day */
+function runsOf(lines) {
+  const out = [];
+  for (const l of lines) {
+    const last = out[out.length - 1];
+    if (last && last.name === l.name) { last.lines.push(l); last.end = l.end; last.sure = last.sure && l.sure; }
+    else out.push({name: l.name, lines: [l], start: l.start, end: l.end, sure: l.sure});
+  }
+  return out;
+}
+const isTv = e => e.lines && e.lines.length && e.lines.every(l => l.name === 'Background');
+
+function strip(entries) {
+  const slots = Array.from({length: 96}, () => ({}));
+  for (const e of entries) {
+    const [h, m] = e.time.split(':').map(Number), slot = slots[h * 4 + Math.floor(m / 15)];
+    if (e.lines) for (const l of e.lines) slot[l.name] = (slot[l.name] || 0) + (l.end - l.start);
+    else slot[''] = (slot[''] || 0) + e.seconds;
+  }
+  const cells = slots.map(s => {
+    const total = Object.values(s).reduce((a, b) => a + b, 0);
+    if (!total) return `<i style="height:6px;background:${OFF}"></i>`;
+    const top = Object.entries(s).sort((a, b) => b[1] - a[1])[0][0];
+    const col = top === '' ? 'rgba(255,255,255,.22)' : colorOf(top);
+    return `<i style="height:${Math.round(10 + Math.min(1, Math.sqrt(total / 600)) * 50)}px;background:${col};${col === ME ? 'box-shadow:0 0 8px rgba(212,255,82,.35)' : ''}"></i>`;
+  }).join('');
+  const legend = cast.slice(0, 2).map(n => `<span><b style="background:${colorOf(n)}"></b>${isMe(n) ? 'You' : esc(n)}</span>`).join('');
+  return `<div class="strip" role="img" aria-label="The day in 15-minute ticks, coloured by who was talking">${cells}</div>
+    <div class="axis"><span>12 am</span><span>6 am</span><span>noon</span><span>6 pm</span><span>midnight</span></div>
+    <div class="legend">${legend}<button id="tvToggle" aria-pressed="${showTv}"><b style="background:${TV}"></b>TV and room · ${showTv ? 'shown' : 'hidden'}</button></div>`;
+}
+
+function turnHtml(e, run, k, q) {
+  const text = run.lines.map(l => `<p class="say ${isVoice(run.name) || run.name === "Background" ? "dim" : ""}" data-s="${l.start}" data-e="${l.end}">${hl(l.text, q)}</p>`).join('');
+  return `<div class="turn"><button class="who ${run.sure ? '' : 'guess'}" style="color:${colorOf(run.name)}" data-audio="${esc(e.audio)}" data-run="${k}"
+    aria-haspopup="menu" title="Who said this?">${esc(shown(run.name))}${run.sure || isVoice(run.name) ? '' : '?'}</button>${text}</div>`;
+}
+const hl = (t, q) => q ? esc(t).replace(new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), m => `<mark>${m}</mark>`) : esc(t);
+
+function fromHtml(from) {
+  if (!from) return '';
+  const parts = from.split(' · ').filter(Boolean);
+  let link = '';
+  try {
+    const url = new URL(parts[parts.length - 1]);
+    if (url.protocol === 'http:' || url.protocol === 'https:') {
+      const title = parts.slice(2, -1).join(' · ') || url.host;
+      parts.length = Math.min(parts.length - 1, 2);
+      link = ` · <a href="${esc(url.href)}" target="_blank" rel="noopener noreferrer" title="${esc(title)}">${esc(title)}</a>`;
+    }
+  } catch {}
+  return `<p class="from">${esc(parts.join(' · '))}${link}</p>`;
+}
+
+function recHtml(e, q, withDay) {
+  const when = `<p class="when">${withDay ? dateOf(e.day).toLocaleDateString(undefined, {month: 'short', day: 'numeric'}) + '<br>' : ''}${clock(e.time)}<small>${fmtDur(e.seconds)}</small>
+    ${e.lines ? `<button data-wave="${esc(e.audio)}">waveform</button>` : '<button class="listen" data-listen>Play</button>'}</p>`;
+  let body;
+  if (!e.lines) body = `<p class="say" data-s="0" data-e="${Number(e.seconds)}">${hl(e.text, q)}</p>`;
+  else if (isTv(e) && !openTv.has(e.audio) && !q) body = `<div class="tv"><span class="glyph">TV</span>A show or room sound, ${e.lines.length} line${e.lines.length === 1 ? '' : 's'} folded away<button data-show="${esc(e.audio)}">Show</button></div>`;
+  else if (!showTv && !q && !openTv.has(e.audio) && e.lines.some(l => tvish(e, l))) {
+    const parts = [];
+    let k = 0;
+    for (const r of runsOf(e.lines)) {
+      const hide = r.lines.filter(l => tvish(e, l)).length === r.lines.length;
+      const last = parts[parts.length - 1];
+      if (hide && last?.tv) last.n += r.lines.length;
+      else parts.push(hide ? {tv: true, n: r.lines.length} : {html: turnHtml(e, r, k, q)});
+      k++;
+    }
+    body = parts.map(x => x.tv ? `<button class="tvchip" data-show="${esc(e.audio)}"><span class="glyph">TV</span>${x.n} line${x.n === 1 ? '' : 's'}</button>` : x.html).join('');
+  }
+  else body = runsOf(e.lines).map((r, k) => turnHtml(e, r, k, q)).join('');
+  return `<section class="rec" data-rec="${esc(e.audio)}">${when}<div class="body">${fromHtml(e.from)}${body}</div></section>`;
+}
+
+let entries = [];
+const openTv = new Set();
+let showTv = localStorage.showTv === '1';
+const tvOn = e => e.lines?.some(l => l.name === 'Background');
+const tvish = (e, l) => l.name === 'Background' || (!l.sure && !l.checked && tvOn(e));
+const tvLike = e => e.lines && e.lines.length && e.lines.every(l => tvish(e, l));
+function dayList(list) {
+  if (showTv) return list.map(e => recHtml(e)).join('');
+  const out = [];
+  for (let i = 0; i < list.length;) {
+    const e = list[i];
+    if (!tvLike(e) || openTv.has(e.audio)) { out.push(recHtml(e)); i++; continue; }
+    let j = i;
+    while (j < list.length && tvLike(list[j]) && !openTv.has(list[j].audio)) j++;
+    const run = list.slice(i, j), first = run[run.length - 1].time, last = run[0].time;
+    out.push(`<button class="tvrun" data-tvrun="${esc(run.map(x => x.audio).join('|'))}"><span class="glyph">TV</span>${run.length} recording${run.length === 1 ? '' : 's'} · ${clock(first)}${first === last ? '' : '–' + clock(last)}</button>`);
+    i = j;
+  }
+  return out.join('');
+}
+async function showDay(d, keepScroll) {
+  if (keepScroll) { player?.pause(); player = null; } else stopAudio();
+  ed = null; closeMenu();
+  if (!d) { $('#main').innerHTML = '<div class="empty">No transcripts yet. Talk near the Pendant; recordings arrive here a few seconds later.</div>'; return; }
+  day = d; setNav('day');
+  const y = scrollY;
+  entries = await api('/api/day/' + d);
+  entries.forEach(e => e.day = d);
+  const heard = entries.reduce((a, e) => a + e.seconds, 0);
+  const t = tidyState, n = t ? (t.learn.length ? 1 : 0) + t.questions.length : 0;
+  const nudge = !n ? '' : t.learn.length
+    ? `<button class="nudge" data-go="tidy">Teach it ${isMe(t.learn[0]) ? 'your voice' : esc(t.learn[0]) + "'s voice"} <span>· about a minute</span></button>`
+    : `<button class="nudge" data-go="tidy">${t.questions.length} quick question${t.questions.length === 1 ? '' : 's'} about who is speaking <span>· 30 seconds</span></button>`;
+  const date = dateOf(d);
+  $('#main').innerHTML = `<div class="col">
+    <header class="hero"><h1>${date.toLocaleDateString(undefined, {weekday: 'long'})}</h1>
+      <p class="sub">${date.toLocaleDateString(undefined, {month: 'long', day: 'numeric'})} · ${entries.length} recording${entries.length === 1 ? '' : 's'} · ${heard >= 3600 ? `${Math.floor(heard / 3600)} h ${Math.round(heard % 3600 / 60)} min` : fmtDur(heard)} heard</p>
+      ${strip(entries)}</header>
+    ${nudge}
+    ${entries.length ? dayList(entries.slice().reverse()) : '<div class="empty">Nothing this day.</div>'}
+  </div>`;
+  if (keepScroll) scrollTo(0, y); else scrollTo(0, 0);
+  if (follow) markNow();
+}
+
+/* menu */
+let menuAt = null;
+function closeMenu() { document.querySelector('.menu')?.remove(); document.querySelectorAll('.who.open').forEach(w => w.classList.remove('open')); menuAt = null; }
+function showSaving(buttons, name) {
+  const plain = !isVoice(name) && name !== 'Background';
+  const undo = [...buttons].map(b => {
+    const says = [...b.parentElement.querySelectorAll('.say')];
+    const was = {text: b.textContent, color: b.style.color, cls: b.className, dim: says.map(p => p.classList.contains('dim'))};
+    b.textContent = shown(name); b.style.color = colorOf(name); b.className = 'who busy';
+    b.disabled = true; b.setAttribute('aria-busy', 'true');
+    says.forEach(p => p.classList.toggle('dim', !plain));
+    return () => {
+      b.textContent = was.text; b.style.color = was.color; b.className = was.cls;
+      b.disabled = false; b.removeAttribute('aria-busy');
+      says.forEach((p, i) => p.classList.toggle('dim', was.dim[i]));
+    };
+  });
+  return () => undo.forEach(put => put());
+}
+function openMenu(btn) {
+  const audio = btn.dataset.audio, list = view === 'search' ? searchHits : entries;
+  const e = list.find(x => x.audio === audio), run = runsOf(e.lines)[+btn.dataset.run];
+  if (menuAt === btn) return closeMenu();
+  closeMenu(); menuAt = btn; btn.classList.add('open');
+  const people = cast.slice(0, 4);
+  const m = document.createElement('div');
+  m.className = 'menu glass'; m.setAttribute('role', 'menu');
+  m.innerHTML = `<div class="hd"><button class="play" aria-label="Play these words">${PLAY}</button><p>Who said this?<br>${Math.max(1, Math.round(run.end - run.start))} s${run.lines.length > 1 ? ` · ${run.lines.length} lines` : ''}</p></div>
+    ${people.map((n, i) => `<button class="mi ${n === run.name ? 'cur' : ''}" role="menuitem" data-name="${esc(n)}"><span class="sw" style="background:${colorOf(n)}"></span>${esc(n)}<span class="k">${i + 1}</span></button>`).join('')}
+    <button class="mi ${run.name === 'Background' ? 'cur' : ''}" role="menuitem" data-name="Background"><span class="sw" style="background:${TV}"></span>TV or room<span class="k">B</span></button>
+    <button class="mi sub" role="menuitem" data-other>Someone else…</button>
+    ${run.name && run.name !== 'Background' && !isVoice(run.name) && !isMe(run.name) ? `<button class="mi sub" role="menuitem" data-me="${esc(run.name)}">Mark ${esc(run.name)} as me</button>` : ''}
+    <div class="div"></div><p class="lab">Whole recording</p>
+    ${people.slice(0, 2).map(n => `<button class="mi sub" role="menuitem" data-all="${esc(n)}">All ${esc(n)}</button>`).join('')}
+    <button class="mi sub" role="menuitem" data-all="Background">All TV or room</button>
+    <button class="mi sub" role="menuitem" data-wave="${esc(audio)}">Mixed up? Open the waveform</button>`;
+  document.body.append(m);
+  m.anchor = btn;
+  placeMenu();
+  m.querySelector('.play').onclick = ev => playOn(ev.currentTarget, clipUrl(audio, run.start, run.end));
+  const pick = async name => {
+    closeMenu();
+    const putBack = showSaving([btn], name);
+    try {
+      const out = await api('/api/check', {audio, indices: run.lines.map(l => l.i), name});
+      toast(`Changed to ${shown(name)}${followed(out.changed)}`, true); refresh();
+    } catch (err) { putBack(); toast(err.message); }
+  };
+  m.querySelectorAll('[data-name]').forEach(b => b.onclick = () => pick(b.dataset.name));
+  m.querySelectorAll('[data-all]').forEach(b => b.onclick = async () => {
+    closeMenu();
+    const putBack = showSaving([...document.querySelectorAll('.who')].filter(w => w.dataset.audio === audio), b.dataset.all);
+    try {
+      const out = await api('/api/recording', {audio, name: b.dataset.all});
+      toast(`${clock(e.time)} is now all ${shown(b.dataset.all)}${followed(out.changed)}`, true); refresh();
+    } catch (err) { putBack(); toast(err.message); }
+  });
+  m.querySelector('[data-me]') && (m.querySelector('[data-me]').onclick = async ev => {
+    const name = ev.currentTarget.dataset.me;
+    closeMenu();
+    try { await api('/api/voices/me', {name}); toast(`${name} is now marked as you`); refresh(); } catch (err) { toast(err.message); }
+  });
+  m.querySelector('[data-other]').onclick = ev => {
+    const inp = document.createElement('input');
+    inp.placeholder = 'Their name'; inp.setAttribute('aria-label', 'Their name');
+    ev.currentTarget.replaceWith(inp); inp.focus();
+    inp.onkeydown = k => { if (k.key === 'Enter' && inp.value.trim()) pick(inp.value.trim()); };
+  };
+  m.menuKeys = {pick, people};
+  m.querySelector('.mi').focus({preventScroll: true});
+}
+
+function placeMenu() {
+  const m = document.querySelector('.menu');
+  if (!m) return;
+  const b = m.anchor.getBoundingClientRect(), t = m.anchor.closest('.turn')?.getBoundingClientRect() || b, h = m.offsetHeight;
+  const below = t.bottom + 8 + h <= innerHeight - 10 || b.top < h + 80;
+  m.style.left = Math.max(10, Math.min(b.left - 4, innerWidth - m.offsetWidth - 10)) + 'px';
+  m.style.top = (below ? t.bottom + 8 : b.top - h - 8) + 'px';
+}
+addEventListener('scroll', placeMenu, {passive: true});
+addEventListener('resize', placeMenu);
+
+document.addEventListener('click', e => {
+  const listen = e.target.closest('[data-listen]');
+  if (listen) return followFrom(listen.closest('.rec'), 0);
+  const say = e.target.closest('.say[data-s]');
+  if (say && getSelection().isCollapsed) return followFrom(say.closest('.rec'), timeAtClick(say, e));
+  const who = e.target.closest('.who');
+  if (who) return openMenu(who);
+  const show = e.target.closest('[data-show]');
+  if (show) { const en = entries.find(x => x.audio === show.dataset.show); openTv.add(en.audio); show.closest('.rec').outerHTML = recHtml(en); return; }
+  const tvrun = e.target.closest('[data-tvrun]');
+  if (tvrun) { tvrun.dataset.tvrun.split('|').forEach(a => openTv.add(a)); return showDay(day, true); }
+  if (e.target.closest('#tvToggle')) { showTv = !showTv; localStorage.showTv = showTv ? '1' : ''; return showDay(day, true); }
+  const wave = e.target.closest('[data-wave]');
+  if (wave) {
+    if (inPopover()) { appBridge.postMessage({wave: wave.dataset.wave}); return; }
+    return showEditor(wave.dataset.wave);
+  }
+  if (e.target.closest('[data-go="tidy"]')) return showTidy();
+  if (!e.target.closest('.menu')) closeMenu();
+});
+
+/* search */
+let searchHits = [], searchTimer;
+async function runSearch() {
+  const q = $('#q').value.trim();
+  if (!q) return showDay(day);
+  setNav('search'); stopAudio(); closeMenu();
+  searchHits = await api('/api/search?q=' + encodeURIComponent(q));
+  $('#main').innerHTML = `<div class="col"><header class="hero"><h1>${searchHits.length}</h1><p class="sub">recording${searchHits.length === 1 ? '' : 's'} mention “${esc(q)}”</p></header>
+    ${searchHits.map(e => recHtml(e, q, true)).join('')}</div>`;
+}
+$('#q').oninput = () => { clearTimeout(searchTimer); searchTimer = setTimeout(runSearch, 250); };
+
+/* tidy */
+function ringSvg(frac) {
+  let s = '<svg viewBox="0 0 300 300" aria-hidden="true">';
+  for (let k = 0; k < 72; k++) {
+    const a = k / 72 * 2 * Math.PI - Math.PI / 2, long = k % 6 === 0, [r1, r2] = long ? [122, 146] : [128, 143], on = k / 72 < frac;
+    s += `<line x1="${150 + r1 * Math.cos(a)}" y1="${150 + r1 * Math.sin(a)}" x2="${150 + r2 * Math.cos(a)}" y2="${150 + r2 * Math.sin(a)}"
+      stroke="${on ? ME : 'rgba(255,255,255,.16)'}" stroke-width="${long ? 3 : 2}" stroke-linecap="round"/>`;
+  }
+  return s + '</svg>';
+}
+
+let teachState = null;
+async function showTidy() {
+  stopAudio(); ed = null; closeMenu(); setNav('tidy');
+  await loadMeta(); setNav('tidy');
+  const t = tidyState;
+  if (t.learn.length) return showTeach(t.learn[0], 0);
+  if (!t.questions.length) {
+    $('#main').innerHTML = `<div class="col center"><div class="ring">${ringSvg(1)}</div>
+      <p class="big" style="margin-top:30px">That's all for today</p>
+      <p class="lede">${t.recent ? `Its guesses matched yours on ${t.agreed} of the last ${t.recent}. ` : ''}Nothing else is worth your time tonight.</p>
+      <div class="row"><button class="cap" data-back>Back to the day</button></div></div>`;
+    $('[data-back]').onclick = () => showDay(day);
+    return;
+  }
+  showQuestion(t.questions[0], t.done, t.done + t.questions.length);
+}
+
+async function showTeach(name, offset) {
+  const mine = isMe(name);
+  const clips = await api(`/api/teach?name=${encodeURIComponent(name)}&offset=${offset}`);
+  teachState = {name, offset, picks: new Set(teachState?.name === name ? teachState.picks : []), clips};
+  const total = tidyState.learn.length, step = cast.indexOf(name) + 1;
+  const next = tidyState.learn[1];
+  $('#main').innerHTML = `<div class="col center">
+    <div class="steps" aria-label="Step ${step} of 2">${[1, 2].map(i => `<i class="${i <= step ? 'on' : ''}"></i>`).join('')}</div>
+    <p class="big" style="margin-top:28px">${mine ? 'Which of these are you?' : `Which of these are ${esc(name)}?`}</p>
+    <p class="lede">Tap the ones where ${mine ? "you're" : `${esc(name)} is`} the one talking. A few real clips teach it ${mine ? 'your' : 'their'} voice${next ? `; ${esc(next)} is next` : ''}.</p>
+    ${clips.length ? `<div class="picks">${clips.map((c, i) => `<div class="pick"><button class="play" data-i="${i}" aria-label="Play clip">${PLAY}</button>
+      <q>${esc(c.text)}</q><span class="t">${clockFromAudio(c.audio, c.start)}</span>
+      <button class="tick" role="checkbox" aria-checked="${teachState.picks.has(c.audio + '#' + c.i)}" data-k="${esc(c.audio + '#' + c.i)}" aria-label="${mine ? 'This is me' : 'This is ' + esc(name)}"></button></div>`).join('')}</div>`
+      : '<p class="lede" style="margin-top:40px">No more clips to show right now.</p>'}
+    <div class="row">${clips.length ? '<button class="cap" data-more>Show me others</button>' : ''}<button class="cap pri" data-done>Done</button></div></div>`;
+  const draw = () => { const n = teachState.picks.size; $('[data-done]').textContent = n ? `${n} picked · ${next ? 'Next: ' + next : 'Done'}` : (next ? `Skip to ${next}` : 'Done'); };
+  draw();
+  document.querySelectorAll('.pick .play').forEach(b => b.onclick = () => { const c = clips[+b.dataset.i]; playOn(b, clipUrl(c.audio, c.start, c.end)); });
+  document.querySelectorAll('.tick').forEach(b => b.onclick = () => {
+    const k = b.dataset.k, on = !teachState.picks.has(k);
+    on ? teachState.picks.add(k) : teachState.picks.delete(k);
+    b.setAttribute('aria-checked', on); draw();
+  });
+  $('[data-more]') && ($('[data-more]').onclick = () => showTeach(name, offset + 6));
+  $('[data-done]').onclick = async () => {
+    stopAudio();
+    const picks = [...teachState.picks].map(k => { const [audio, i] = k.split('#'); return {audio, i: +i}; });
+    teachState = null;
+    try {
+      const out = await api('/api/teach', {name, picks});
+      if (picks.length) toast(`Learned ${picks.length} clip${picks.length === 1 ? '' : 's'} of ${mine ? 'you' : name}${followed(out.changed)}`, true);
+    } catch (err) { toast(err.message); }
+    if (next) { tidyState.learn = tidyState.learn.slice(1); showTeach(next, 0); }
+    else showTidy();
+  };
+}
+
+function showQuestion(q, done, total) {
+  const people = cast.slice(0, 4);
+  const ask = q.kind === 'voice' ? `this voice is in ${q.recordings} recording${q.recordings === 1 ? '' : 's'}` : `its guess: ${esc(q.guess)}, unsure`;
+  $('#main').innerHTML = `<div class="col center">
+    <div class="ring" id="ring">${ringSvg(0)}<button class="play xl" id="qplay" aria-label="Play this voice">${PLAY}</button></div>
+    <p class="foot" style="margin-top:22px;font-size:13px">Question ${done + 1} of ${total} · ${ask} · ${clockFromAudio(q.audio, q.start)}</p>
+    <p class="quote">“${esc(q.text.length > 160 ? q.text.slice(0, 157).replace(/\s+\S*$/, '') + '…' : q.text)}”</p>
+    <div class="row answers">${people.map((n, i) => `<button class="cap" data-name="${esc(n)}">${esc(n)} <kbd>${i + 1}</kbd></button>`).join('')}
+      <button class="cap" data-name="Background">TV or room <kbd>B</kbd></button>
+      <input placeholder="Someone else…" aria-label="Someone else">
+      <button class="cap" data-name="skip">Not sure <kbd>S</kbd></button></div>
+    <p class="foot">Your answer teaches it this voice${tidyState.recent ? ` · its guesses matched yours on ${tidyState.agreed} of the last ${tidyState.recent}` : ''}</p></div>`;
+  const ring = $('#ring');
+  $('#qplay').onclick = ev => playOn(ev.currentTarget, clipUrl(q.audio, q.start, q.end), function (ended) {
+    const f = ended === true ? 0 : Math.min(1, this.currentTime / (q.end - q.start + 0.6));
+    ring.firstElementChild.outerHTML = ringSvg(f);
+  });
+  let saving = false;
+  const answer = async name => {
+    if (saving) return;
+    saving = true;
+    stopAudio();
+    const others = [...document.querySelectorAll('.answers button, .answers input')].filter(b => b.dataset.name !== name);
+    const chosen = [...document.querySelectorAll('.answers [data-name]')].find(b => b.dataset.name === name);
+    others.forEach(b => b.disabled = true); chosen?.classList.add('busy');
+    try {
+      const out = await api('/api/tidy', {question: q, name});
+      if (name !== 'skip') toast(`${shown(name)} · ${out.changed || 0} recording${out.changed === 1 ? '' : 's'} relabelled`, true);
+    } catch (err) {
+      saving = false; others.forEach(b => b.disabled = false); chosen?.classList.remove('busy');
+      return toast(err.message);
+    }
+    showTidy();
+  };
+  document.querySelectorAll('.answers [data-name]').forEach(b => b.onclick = () => answer(b.dataset.name));
+  $('.answers input').onkeydown = k => { if (k.key === 'Enter' && k.target.value.trim()) answer(k.target.value.trim()); };
+  tidyState.answer = answer;
+}
+
+/* waveform */
+let ed = null;
+async function showEditor(audio) {
+  stopAudio(); closeMenu(); ed?.audioEl?.pause();
+  setNav('wave');
+  $('#main').innerHTML = '<div class="empty">Loading the waveform…</div>';
+  const [pk, lines] = await Promise.all([api('/api/peaks?audio=' + encodeURIComponent(audio)), api('/api/lines?audio=' + encodeURIComponent(audio))]);
+  ed = {audio, pk, lines, sel: null, pps: 0, audioEl: notingPlayback(new Audio('/api/wav?audio=' + encodeURIComponent(audio)))};
+  $('#main').innerHTML = `<div class="col" style="max-width:1100px">
+    <header class="ed-head"><button class="back" id="edBack">← ${esc(clockFromAudio(audio))}</button>
+      <h1>${clockFromAudio(audio).split(' ').slice(1).join(' ')}</h1><p id="edSub" style="margin-top:12px;color:var(--muted);font:500 14px var(--mono)"></p>
+      <div class="ed-tools"><button class="play" id="edPlay" aria-label="Play">${PLAY}</button><button class="cap sm" id="edOut" aria-label="Zoom out">−</button><button class="cap sm" id="edIn" aria-label="Zoom in">+</button></div></header>
+    <div class="ed-scroll" id="edScroll"><div class="ed-track" id="edTrack"><canvas id="edWave" height="200"></canvas>
+      <div class="ed-sel" id="edSel" hidden></div><div class="ed-play" id="edHead"></div>
+      <div class="ed-lane" id="edLane"></div><div class="ed-ticks" id="edTicks"></div></div></div>
+    <div class="ed-lines" id="edLines"></div></div>
+    <div class="dock glass" id="edDock"></div>`;
+  $('#edBack').onclick = () => showDay(day);
+  $('#edPlay').onclick = () => togglePlay();
+  $('#edIn').onclick = () => zoom(1.6);
+  $('#edOut').onclick = () => zoom(1 / 1.6);
+  ed.audioEl.onplay = ed.audioEl.onpause = () => $('#edPlay') && ($('#edPlay').innerHTML = ed.audioEl.paused ? PLAY : PAUSE);
+  ed.pps = Math.max(8, ($('#edScroll').clientWidth - 2) / pk.duration);
+  bindTrack(); drawEditor(); tick();
+}
+function zoom(f) {
+  const sc = $('#edScroll'), mid = (sc.scrollLeft + sc.clientWidth / 2) / ed.pps;
+  ed.pps = Math.min(400, Math.max((sc.clientWidth - 2) / ed.pk.duration, ed.pps * f));
+  drawEditor(); sc.scrollLeft = mid * ed.pps - sc.clientWidth / 2;
+}
+function speakerAt(t) {
+  if (ed.sel && ed.pending && t >= ed.sel[0] && t <= ed.sel[1]) return ed.pending;
+  const l = ed.lines.find(l => t >= l.start && t < l.end);
+  return l ? l.name : null;
+}
+function drawEditor() {
+  const {pk, pps} = ed, W = Math.ceil(pk.duration * pps), H = 200, dpr = devicePixelRatio || 1;
+  const cv = $('#edWave'); cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  $('#edTrack').style.width = W + 'px';
+  const g = cv.getContext('2d'); g.scale(dpr, dpr);
+  const peakMax = Math.max(0.02, ...pk.peaks), mid = H / 2, bar = pps >= 40 ? 3 : 2, gap = 2;
+  for (let x = 0; x < W; x += bar + gap) {
+    const a = Math.floor(x / pps * pk.rate), b = Math.max(a + 1, Math.floor((x + bar + gap) / pps * pk.rate));
+    let p = 0;
+    for (let i = a; i < b && i < pk.peaks.length; i++) p = Math.max(p, pk.peaks[i]);
+    const name = speakerAt((x + bar / 2) / pps), h = Math.max(2, Math.sqrt(p / peakMax) * (mid - 8));
+    const col = name && !isVoice(name) ? colorOf(name) : 'rgba(255,255,255,.2)';
+    g.fillStyle = col; g.shadowColor = col === ME ? 'rgba(212,255,82,.45)' : 'transparent'; g.shadowBlur = col === ME ? 8 : 0;
+    g.beginPath(); g.roundRect ? g.roundRect(x, mid - h, bar, h * 2, 1.5) : g.rect(x, mid - h, bar, h * 2); g.fill();
+  }
+  $('#edLane').innerHTML = ed.lines.map(l => {
+    const c = colorOf(l.name), solid = l.sure && !isVoice(l.name);
+    return `<button data-i="${l.i}" style="left:${l.start * pps}px;width:${Math.max(6, (l.end - l.start) * pps - 3)}px;${solid ? `background:${c};color:#000` : `border-color:${c};border-style:dashed;color:${c}`}" title="${esc(shown(l.name))}: ${esc(l.text)}">${esc(shown(l.name))}${l.checked ? ' ✓' : solid || isVoice(l.name) ? '' : '?'}</button>`;
+  }).join('');
+  const step = [1, 2, 5, 10, 15, 30, 60].find(s => s * pps >= 70) || 120;
+  $('#edTicks').innerHTML = Array.from({length: Math.floor(pk.duration / step) + 1}, (_, k) => `<span style="left:${k * step * pps}px">${fmtT(k * step).replace(/\.0$/, '')}</span>`).join('');
+  $('#edSub').textContent = `${Math.round(pk.duration)} s · ${ed.lines.length} line${ed.lines.length === 1 ? '' : 's'}`;
+  drawSel(); renderLines();
+}
+function drawSel() {
+  const el = $('#edSel');
+  if (ed.sel) { el.hidden = false; el.style.left = ed.sel[0] * ed.pps + 'px'; el.style.width = (ed.sel[1] - ed.sel[0]) * ed.pps + 'px'; } else el.hidden = true;
+  renderDock();
+}
+function renderDock() {
+  const d = $('#edDock');
+  if (ed.busy) { d.innerHTML = '<span class="hint busy">Listening to the new pieces…</span>'; return; }
+  if (!ed.sel) { d.innerHTML = '<span class="hint">Drag across the waveform to select · Space plays · A selects all</span>'; return; }
+  d.innerHTML = `<span class="rng">${fmtT(ed.sel[0])} – ${fmtT(ed.sel[1])}</span><button class="cap sm" data-p>Play <kbd>P</kbd></button>
+    ${cast.slice(0, 4).map((n, i) => `<button class="cap sm" data-name="${esc(n)}">${esc(n)} <kbd>${i + 1}</kbd></button>`).join('')}
+    <button class="cap sm" data-name="Background">TV <kbd>B</kbd></button><input placeholder="Someone else…" aria-label="Someone else">`;
+  d.querySelector('[data-p]').onclick = () => playRange(...ed.sel);
+  d.querySelectorAll('[data-name]').forEach(b => b.onclick = () => assignSel(b.dataset.name));
+  d.querySelector('input').onkeydown = e => { if (e.key === 'Enter' && e.target.value.trim()) assignSel(e.target.value.trim()); };
+}
+function renderLines() {
+  $('#edLines').innerHTML = ed.lines.map(l => `<button data-i="${l.i}"><span class="ts">${fmtT(l.start)}</span><span class="nm" style="color:${colorOf(l.name)}">${esc(shown(l.name))}${l.checked ? ' ✓' : ''}</span>
+    <span class="tx" style="${l.text ? '' : 'color:var(--muted)'}">${esc(l.text || 'no words heard')}</span></button>`).join('');
+  $('#edLines').querySelectorAll('button').forEach(b => b.onclick = () => {
+    const l = ed.lines.find(x => x.i === +b.dataset.i); ed.sel = [l.start, l.end]; drawSel(); playRange(l.start, l.end);
+    $('#edScroll').scrollLeft = l.start * ed.pps - 40;
+  });
+}
+function quietNear(t) {
+  const {rms, rate} = ed.pk, i0 = Math.round(t * rate), w = Math.round(0.15 * rate);
+  let best = Math.min(Math.max(0, i0), rms.length - 1);
+  for (let i = Math.max(0, i0 - w); i <= Math.min(rms.length - 1, i0 + w); i++) if (rms[i] < rms[best]) best = i;
+  return best / rate;
+}
+function bindTrack() {
+  const track = $('#edTrack'), timeAt = e => Math.max(0, Math.min(ed.pk.duration, (e.clientX - track.getBoundingClientRect().left) / ed.pps));
+  track.onpointerdown = e => {
+    const block = e.target.closest('.ed-lane button');
+    if (block) { const l = ed.lines.find(x => x.i === +block.dataset.i); ed.sel = [l.start, l.end]; drawSel(); return; }
+    const t0 = timeAt(e), x0 = e.clientX;
+    track.setPointerCapture(e.pointerId);
+    track.onpointermove = ev => { if (Math.abs(ev.clientX - x0) > 3) { const t = timeAt(ev); ed.sel = [Math.min(t0, t), Math.max(t0, t)]; drawSel(); } };
+    track.onpointerup = ev => {
+      track.onpointermove = track.onpointerup = null;
+      if (Math.abs(ev.clientX - x0) <= 3) { ed.sel = null; drawSel(); ed.audioEl.currentTime = t0; ed.stopAt = null; return; }
+      ed.sel = [quietNear(ed.sel[0]), quietNear(ed.sel[1])]; drawSel();
+    };
+  };
+}
+function togglePlay() { ed.stopAt = null; ed.audioEl.paused ? ed.audioEl.play() : ed.audioEl.pause(); }
+function playRange(a, b) { ed.audioEl.currentTime = a; ed.stopAt = b; ed.audioEl.play(); }
+function tick() {
+  if (!ed || !$('#edHead')) return;
+  const t = ed.audioEl.currentTime;
+  if (ed.stopAt && t >= ed.stopAt) { ed.audioEl.pause(); ed.stopAt = null; }
+  $('#edHead').style.left = t * ed.pps + 'px';
+  if (!ed.audioEl.paused) {
+    const sc = $('#edScroll'), x = t * ed.pps;
+    if (x > sc.scrollLeft + sc.clientWidth - 30 || x < sc.scrollLeft) sc.scrollLeft = x - 60;
+  }
+  document.querySelectorAll('#edLines button').forEach(r => { const l = ed.lines.find(x => x.i === +r.dataset.i); r.classList.toggle('now', !ed.audioEl.paused && t >= l.start && t < l.end); });
+  requestAnimationFrame(tick);
+}
+async function assignSel(name) {
+  if (!ed.sel || ed.busy) return;
+  ed.busy = true; ed.pending = name; drawEditor();
+  try {
+    ed.lines = await api('/api/assign', {audio: ed.audio, start: ed.sel[0], end: ed.sel[1], name});
+    ed.sel = null; toast(`Marked as ${shown(name)}`, true); loadMeta();
+  } catch (err) { toast(err.message); }
+  ed.busy = false; ed.pending = null; drawEditor();
+}
+
+/* keys */
+document.addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === 'Escape' && follow && !document.querySelector('.menu')) { stopFollow(); return; }
+  if (e.key === ' ' && follow && (view === 'day' || view === 'search') && e.target.tagName !== 'INPUT') {
+    e.preventDefault(); follow.el.paused ? follow.el.play() : follow.el.pause(); return;
+  }
+  if (e.key === 'Escape') { closeMenu(); closeStatusPanel(); if (view === 'wave' && ed) { ed.sel = null; drawSel(); } return; }
+  if (e.target.tagName === 'INPUT') return;
+  const k = e.key.toLowerCase();
+  const menu = document.querySelector('.menu');
+  if (menu) {
+    const {pick, people} = menu.menuKeys;
+    if (/^[1-4]$/.test(k) && people[+k - 1]) { e.preventDefault(); pick(people[+k - 1]); }
+    else if (k === 'b') { e.preventDefault(); pick('Background'); }
+    return;
+  }
+  if (view === 'tidy' && tidyState?.answer && $('#qplay')) {
+    const people = cast.slice(0, 4);
+    if (e.key === ' ') { e.preventDefault(); $('#qplay').click(); }
+    else if (/^[1-4]$/.test(k) && people[+k - 1]) tidyState.answer(people[+k - 1]);
+    else if (k === 'b') tidyState.answer('Background');
+    else if (k === 's') tidyState.answer('skip');
+    return;
+  }
+  if (view === 'wave' && ed) {
+    const people = cast.slice(0, 4);
+    if (e.key === ' ') { e.preventDefault(); togglePlay(); }
+    else if (k === '+' || k === '=') zoom(1.6);
+    else if (k === '-') zoom(1 / 1.6);
+    else if (k === 'a') { ed.sel = [0, ed.pk.duration]; drawSel(); }
+    else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); ed.audioEl.currentTime = Math.max(0, ed.audioEl.currentTime + (e.key === 'ArrowRight' ? 2 : -2)); }
+    else if (!ed.sel) return;
+    else if (k === 'p') playRange(...ed.sel);
+    else if (/^[1-4]$/.test(k) && people[+k - 1]) assignSel(people[+k - 1]);
+    else if (k === 'b') assignSel('Background');
+  }
+});
+
+addEventListener('hashchange', () => { const w = new URLSearchParams(location.hash.slice(1)).get('wave'); if (w) showEditor(w); });
+
+(async () => {
+  loadStatus();
+  await loadMeta();
+  const wave = new URLSearchParams(location.hash.slice(1)).get('wave');
+  if (wave) showEditor(wave); else showDay(day);
+  setInterval(async () => {
+    loadStatus();
+    if (view !== 'day' || document.querySelector('.menu') || document.hidden) return;
+    const ds = await api('/api/days');
+    const firstDay = !day && ds.length, latest = ds.find(d => d.day === day);
+    if (firstDay || (latest && latest.count !== entries.length)) { await loadMeta(); showDay(day, true); }
+  }, 15000);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+ <defs>
+  <radialGradient id="glow" cx="64" cy="10" r="110" gradientUnits="userSpaceOnUse">
+   <stop offset="0" stop-color="#D4FF52" stop-opacity=".28"/>
+   <stop offset="1" stop-color="#D4FF52" stop-opacity="0"/>
+  </radialGradient>
+  <filter id="b" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter>
+ </defs>
+ <rect x="8" y="8" width="112" height="112" rx="28" fill="#0b0b0b"/>
+ <rect x="8" y="8" width="112" height="112" rx="28" fill="url(#glow)"/>
+ <rect x="8.5" y="8.5" width="111" height="111" rx="27.5" fill="none" stroke="#fff" stroke-opacity=".14"/>
+ <g fill="#D4FF52">
+  <g opacity="0.55" filter="url(#b)"><rect x="57" y="30" width="14" height="68" rx="7"/></g>
+  <rect x="31" y="52" width="12" height="24" rx="6"/>
+  <rect x="57" y="30" width="14" height="68" rx="7"/>
+  <rect x="85" y="44" width="12" height="40" rx="6"/>
+ </g>
+</svg>
